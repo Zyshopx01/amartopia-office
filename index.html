@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AMARTOPIA LIVE — Kantor 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081426;color:#eaf3ff;font-family:Arial,sans-serif}
+#scene{position:absolute;inset:0}canvas{display:block}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.brand{font-weight:800;letter-spacing:.08em;text-shadow:0 2px 8px #000;font-size:14px}.sub{font-size:10px;color:#b8cce4;margin-top:4px}
+#hint{position:absolute;left:12px;right:12px;bottom:12px;padding:10px 12px;border-radius:12px;background:#0b1c30dc;border:1px solid #315477;font-size:12px;color:#d6e7fb}
+#pad{position:absolute;left:14px;bottom:78px;display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:44px 44px;gap:5px}
+.ctrl{border:1px solid #75aef5;background:#123b69d9;color:white;border-radius:10px;font-size:18px;touch-action:none}
+#up{grid-column:2}#left{grid-column:1;grid-row:2}#down{grid-column:2;grid-row:2}#right{grid-column:3;grid-row:2}
+#look{position:absolute;right:12px;bottom:82px;background:#102a48cc;border:1px solid #75aef5;border-radius:12px;padding:10px;font-size:11px;color:#dcecff;pointer-events:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#081426;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="top"><div><div class="brand">AMARTOPIA LIVE</div><div class="sub">OFFICE WORLD • MOBILE PREVIEW</div></div><div class="brand">3D</div></div>
+<div id="pad">
+<button class="ctrl" id="up">▲</button><button class="ctrl" id="left">◀</button><button class="ctrl" id="down">▼</button><button class="ctrl" id="right">▶</button>
+</div>
+<div id="look">Geser sisi kanan layar<br>untuk melihat sekeliling</div>
+<div id="hint">Lobby kantor • Resepsionis • Ruang Direktur • HRD • Area Karyawan</div>
+<div id="loading">Memuat dunia kantor 3D…</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#scene');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bb8d0); scene.fog=new THREE.Fog(0x9bb8d0,28,65);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,120);
+camera.position.set(0,1.65,-7);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe8f4ff,0x536477,2.0));
+const sun=new THREE.DirectionalLight(0xfff2dc,2.2); sun.position.set(-8,15,-5); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+const mats={
+floor:new THREE.MeshStandardMaterial({color:0x697986,roughness:.75}),
+wall:new THREE.MeshStandardMaterial({color:0xe7e8e4,roughness:.9}),
+dark:new THREE.MeshStandardMaterial({color:0x17283b,roughness:.55}),
+blue:new THREE.MeshStandardMaterial({color:0x176fe5,roughness:.4}),
+wood:new THREE.MeshStandardMaterial({color:0x69442e,roughness:.7}),
+glass:new THREE.MeshStandardMaterial({color:0x6daacb,metalness:.15,roughness:.2,transparent:true,opacity:.28}),
+chair:new THREE.MeshStandardMaterial({color:0x263b52,roughness:.8}),
+skin:new THREE.MeshStandardMaterial({color:0xb9825e,roughness:.9}),
+plant:new THREE.MeshStandardMaterial({color:0x27734b,roughness:.9})
+};
+function box(name,x,y,z,sx,sy,sz,mat,shadow=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.name=name;o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o}
+function cylinder(name,x,y,z,r1,r2,h,mat){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,16),mat);o.name=name;o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function textSprite(txt,x,y,z,size=64){const c=document.createElement('canvas');c.width=1024;c.height=180;const ctx=c.getContext('2d');ctx.fillStyle='#10243a';ctx.font='bold 72px Arial';ctx.textAlign='center';ctx.fillText(txt,512,112);const tex=new THREE.CanvasTexture(c);const m=new THREE.MeshBasicMaterial({map:tex,transparent:true});const o=new THREE.Mesh(new THREE.PlaneGeometry(size, size*.18),m);o.position.set(x,y,z);scene.add(o)}
+// shell
+box('Floor',0,-.18,2,26,.35,22,mats.floor);
+box('Rear wall',0,2,13,26,4,.25,mats.wall);
+box('Left wall',-13,2,2,.25,4,22,mats.wall);box('Right wall',13,2,2,.25,4,22,mats.wall);
+box('Front glass',0,1.8,-8.8,24,3.7,.12,mats.glass);
+for(let x=-10;x<=10;x+=4)box('Window frame',x,1.8,-8.7,.08,3.7,.08,mats.dark,false);
+box('Feature wall',0,2,11.7,9,4,.2,mats.dark);textSprite('AMARTOPIA  •  HEAD OFFICE',0,3.05,11.55,7);
+// reception
+box('Reception counter',0,.68,5.1,5.2,1.35,1.3,mats.wood);box('Counter top',0,1.39,5.1,5.4,.12,1.45,mats.dark);box('Blue counter',0,.7,4.43,4.4,.58,.06,mats.blue);textSprite('RECEPTION',0,2.1,5,3.2);
+// director and HR rooms
+box('Director partition',-7,1.6,8,.12,3.2,5.5,mats.glass);box('Director desk',-9,.75,8.5,3.3,1.35,1.35,mats.wood);box('Director desk top',-9,1.46,8.5,3.5,.12,1.5,mats.dark);textSprite('DIRECTOR',-9,2.6,7.6,2.5);
+box('HR partition',7,1.6,8,.12,3.2,5.5,mats.glass);box('HR desk',9,.75,8.5,3.3,1.35,1.35,mats.wood);box('HR desk top',9,1.46,8.5,3.5,.12,1.5,mats.dark);textSprite('HUMAN RESOURCES',9,2.6,7.6,2.6);
+// desks
+for(let row=0;row<2;row++)for(let col=0;col<3;col++){let x=-4.7+col*4.7,z=-1+row*3.2;box('Employee desk',x,.75,z,2.4,1.35,1.1,mats.wood);box('Desk surface',x,1.48,z,2.5,.1,1.2,mats.dark);box('Monitor',x,1.95,z+.3,.95,.7,.12,mats.dark);box('Chair',x,.55,z-1,.85,1,.8,mats.chair)}
+textSprite('EMPLOYEE WORKSPACE',0,2.5,-4.4,4.8);
+// human placeholders
+function person(label,x,z,shirt=0x203c5d){const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);const cloth=new THREE.MeshStandardMaterial({color:shirt,roughness:.8});const body=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.75,4,8),cloth);body.position.y=.85;body.castShadow=true;group.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mats.skin);head.position.y=1.55;head.castShadow=true;group.add(head);const cv=document.createElement('canvas');cv.width=512;cv.height=100;const cx=cv.getContext('2d');cx.fillStyle='white';cx.font='bold 48px Arial';cx.textAlign='center';cx.fillText(label,256,65);const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));spr.position.y=2.05;spr.scale.set(1.5,.3,1);group.add(spr);return group}
+person('RESEPSIONIS',0,6.4,0x176fe5);person('DIREKTUR',-9,9.6,0x1c2634);person('HRD',9,9.6,0x704b91);person('KARYAWAN 01',-4.7,-2.0);person('KARYAWAN 02',0,-2.0,0x557a62);person('KARYAWAN 03',4.7,-2.0,0x8b633e);
+// plant pots
+for(const [x,z] of [[-10,3],[10,3],[-7,-5],[7,-5]]){cylinder('Planter',x,.25,z,.42,.5,.5,mats.dark);for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),mats.plant);leaf.position.set(x+Math.sin(i*1.2)*.24,.8+i*.1,z+Math.cos(i*1.2)*.24);leaf.scale.set(.7,2,.7);scene.add(leaf)}}
+let yaw=0,pitch=0,keys={};const move={x:0,z:0};
+function setMove(id,axis,val){const b=document.getElementById(id);const start=e=>{e.preventDefault();move[axis]=val};const end=e=>{e.preventDefault();if(move[axis]===val)move[axis]=0};b.addEventListener('pointerdown',start);b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('pointerleave',end)}
+setMove('up','z',1);setMove('down','z',-1);setMove('left','x',-1);setMove('right','x',1);
+let last=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.35)last={x:e.clientX,y:e.clientY}});addEventListener('pointerup',()=>last=null);addEventListener('pointermove',e=>{if(last){yaw-=(e.clientX-last.x)*.004;pitch=Math.max(-.8,Math.min(.8,pitch-(e.clientY-last.y)*.003));last={x:e.clientX,y:e.clientY}}});
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function animate(){requestAnimationFrame(animate);const f=move.z+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);const s=move.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);const forward=new THREE.Vector3(-Math.sin(yaw),0,Math.cos(yaw));const right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));camera.position.addScaledVector(forward,f*.075);camera.position.addScaledVector(right,s*.075);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-11.5,11.5);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-7.5,12);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);renderer.render(scene,camera)}
+animate();document.querySelector('#loading').remove();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
